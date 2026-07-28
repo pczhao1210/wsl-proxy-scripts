@@ -28,34 +28,34 @@ sudo apt-get update && sudo apt-get install -y iproute2 curl
 
 ## 一键执行 / One-line Setup
 
-将 `<RAW_SCRIPT_URL>` 替换为发布后的 `proxy.sh` Raw URL。命令会下载并 `source` 脚本，使代理变量保留在当前 shell。
+命令会从 GitHub 下载并 `source` 脚本，使代理变量保留在当前 shell。
 
-Replace `<RAW_SCRIPT_URL>` with the published Raw URL of `proxy.sh`. The command downloads and sources the script so proxy variables remain in the current shell.
+The command downloads and sources the script from GitHub so proxy variables remain in the current shell.
 
 使用 curl / With curl:
 
 ```bash
-source <(curl -fsSL <RAW_SCRIPT_URL>)
+source <(curl -fsSL https://raw.githubusercontent.com/pczhao1210/wsl-proxy-scripts/main/proxy.sh)
 ```
 
 使用 wget / With wget:
 
 ```bash
-source <(wget -qO- <RAW_SCRIPT_URL>)
+source <(wget -qO- https://raw.githubusercontent.com/pczhao1210/wsl-proxy-scripts/main/proxy.sh)
 ```
 
 指定代理 / Specify a proxy:
 
 ```bash
-source <(curl -fsSL <RAW_SCRIPT_URL>) --server 172.20.0.1:7897
-source <(wget -qO- <RAW_SCRIPT_URL>) --server 172.20.0.1:7897
+source <(curl -fsSL https://raw.githubusercontent.com/pczhao1210/wsl-proxy-scripts/main/proxy.sh) --server 172.20.0.1:7897
+source <(wget -qO- https://raw.githubusercontent.com/pczhao1210/wsl-proxy-scripts/main/proxy.sh) --server 172.20.0.1:7897
 ```
 
 > 执行远程脚本前请先检查其内容。 / Review a remote script before executing it.
 
 ```bash
-curl -fsSL <RAW_SCRIPT_URL> | less
-wget -qO- <RAW_SCRIPT_URL> | less
+curl -fsSL https://raw.githubusercontent.com/pczhao1210/wsl-proxy-scripts/main/proxy.sh | less
+wget -qO- https://raw.githubusercontent.com/pczhao1210/wsl-proxy-scripts/main/proxy.sh | less
 ```
 
 ## 本地使用 / Local Usage
@@ -63,13 +63,13 @@ wget -qO- <RAW_SCRIPT_URL> | less
 下载脚本并添加执行权限 / Download the script and make it executable:
 
 ```bash
-curl -fsSLo proxy.sh <RAW_SCRIPT_URL> && chmod +x proxy.sh
+curl -fsSLo proxy.sh https://raw.githubusercontent.com/pczhao1210/wsl-proxy-scripts/main/proxy.sh && chmod +x proxy.sh
 ```
 
 或使用 wget / Or use wget:
 
 ```bash
-wget -qO proxy.sh <RAW_SCRIPT_URL> && chmod +x proxy.sh
+wget -qO proxy.sh https://raw.githubusercontent.com/pczhao1210/wsl-proxy-scripts/main/proxy.sh && chmod +x proxy.sh
 ```
 
 ### 配置代理 / Configure Proxy
