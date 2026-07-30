@@ -337,6 +337,7 @@ _proxy_check() {
     local displayed_proxy=""
     local http_code=""
     local check_status=0
+    local use_proxy=0
 
     if [[ ! "$timeout" =~ ^[0-9]+$ || ${#timeout} -gt 4 ]] || ((10#$timeout < 1)); then
         printf '错误：PROXY_CHECK_TIMEOUT 必须是正整数 / Error: PROXY_CHECK_TIMEOUT must be a positive integer.\n' >&2
@@ -351,41 +352,72 @@ _proxy_check() {
             ;;
     esac
 
-    displayed_proxy="$(_proxy_redact_url "$proxy_url")"
     printf '系统 / System: %s\n' "$os_label"
-    printf '检测代理 / Proxy: %s\n' "$displayed_proxy"
+    if [[ -n "$proxy_url" ]]; then
+        use_proxy=1
+        displayed_proxy="$(_proxy_redact_url "$proxy_url")"
+        printf '检测模式 / Mode: proxy\n'
+        printf '检测代理 / Proxy: %s\n' "$displayed_proxy"
+    else
+        printf '检测模式 / Mode: direct\n'
+        printf '提示：当前环境未设置代理，正在进行直连网络检测 / Note: no proxy is configured; testing direct internet connectivity.\n'
+    fi
     printf '检测地址 / Check URL: %s\n' "$check_url"
 
     if command -v curl >/dev/null 2>&1; then
         printf '检测工具 / Tool: curl\n'
-        http_code="$(curl \
-            --proxy "$proxy_url" \
-            --noproxy '' \
-            --connect-timeout 3 \
-            --max-time "$timeout" \
-            --location \
-            --silent \
-            --show-error \
-            --fail \
-            --output /dev/null \
-            --write-out '%{http_code}' \
-            "$check_url")"
+        if ((use_proxy == 1)); then
+            http_code="$(curl \
+                --proxy "$proxy_url" \
+                --noproxy '' \
+                --connect-timeout 3 \
+                --max-time "$timeout" \
+                --location \
+                --silent \
+                --show-error \
+                --fail \
+                --output /dev/null \
+                --write-out '%{http_code}' \
+                "$check_url")"
+        else
+            http_code="$(curl \
+                --connect-timeout 3 \
+                --max-time "$timeout" \
+                --location \
+                --silent \
+                --show-error \
+                --fail \
+                --output /dev/null \
+                --write-out '%{http_code}' \
+                "$check_url")"
+        fi
         check_status=$?
         if ((check_status == 0)); then
-            printf '结果：代理可用 / Result: proxy is available (HTTP %s).\n' "$http_code"
+            if ((use_proxy == 1)); then
+                printf '结果：代理可用 / Result: proxy is available (HTTP %s).\n' "$http_code"
+            else
+                printf '结果：直连网络可用（未设置代理） / Result: direct internet is reachable (no proxy configured, HTTP %s).\n' "$http_code"
+            fi
             return 0
         fi
     elif command -v wget >/dev/null 2>&1; then
         printf '检测工具 / Tool: wget\n'
-        if http_proxy="$proxy_url" \
-            https_proxy="$proxy_url" \
-            HTTP_PROXY="$proxy_url" \
-            HTTPS_PROXY="$proxy_url" \
-            no_proxy='' \
-            NO_PROXY='' \
-            wget --spider --timeout="$timeout" --tries=1 "$check_url" >/dev/null 2>&1; then
-            printf '结果：代理可用 / Result: proxy is available.\n'
-            return 0
+        if ((use_proxy == 1)); then
+            if http_proxy="$proxy_url" \
+                https_proxy="$proxy_url" \
+                HTTP_PROXY="$proxy_url" \
+                HTTPS_PROXY="$proxy_url" \
+                no_proxy='' \
+                NO_PROXY='' \
+                wget --spider --timeout="$timeout" --tries=1 "$check_url" >/dev/null 2>&1; then
+                printf '结果：代理可用 / Result: proxy is available.\n'
+                return 0
+            fi
+        else
+            if wget --spider --timeout="$timeout" --tries=1 "$check_url" >/dev/null 2>&1; then
+                printf '结果：直连网络可用（未设置代理） / Result: direct internet is reachable (no proxy configured).\n'
+                return 0
+            fi
         fi
     else
         printf '错误：check 需要 curl 或 wget，当前均未安装 / Error: check requires curl or wget, but neither is installed.\n' >&2
@@ -393,7 +425,11 @@ _proxy_check() {
         return 1
     fi
 
-    printf '结果：代理不可用，请确认代理程序已启动并允许 WSL 连接 / Result: proxy is unavailable; ensure it is running and allows WSL connections.\n' >&2
+    if ((use_proxy == 1)); then
+        printf '结果：代理不可用，请确认代理程序已启动并允许 WSL 连接 / Result: proxy is unavailable; ensure it is running and allows WSL connections.\n' >&2
+    else
+        printf '结果：直连网络不可用（且未设置代理） / Result: direct internet is unreachable (and no proxy configured).\n' >&2
+    fi
     return 1
 }
 
@@ -526,11 +562,6 @@ _proxy_main() {
                 proxy_url="$_proxy_server_url"
             else
                 proxy_url="$(_proxy_from_environment)"
-                if [[ -z "$proxy_url" ]]; then
-                    _proxy_resolve_default_server "$os" || return 1
-                    proxy_url="$_proxy_server_url"
-                    printf '提示：当前环境未设置代理，将检测自动推断地址 / Note: no proxy is configured; checking the auto-detected address: %s\n' "$proxy_url"
-                fi
             fi
             _proxy_check "$proxy_url" "$os_label"
             ;;
